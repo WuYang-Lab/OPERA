@@ -1,6 +1,3 @@
-#ifndef __CDFLIB_H__
-#define __CDFLIB_H__
-
 double algdiv(double*,double*);
 double alngam(double*);
 double alnrel(double*);
@@ -92,6 +89,4 @@ long fifidint(double);
 long fifmod(long,long);
 void ftnstop(char*);
 extern int ipmpar(int*);
-
-#endif
 

@@ -19,7 +19,7 @@ BOOST = /home/uqywu16/90days/program/lib/boost_1_61_0
 #MKL_PATH = /opt/intel/mkl
 
 # Compiler flags
-CXXFLAGS = -w -O3 -m64 -fopenmp -I $(BOOST) -I $(EIGEN_PATH) -DEIGEN_NO_DEBUG -std=c++11 
+CXXFLAGS = -w -O3 -m64 -fopenmp -I . -I $(BOOST) -I $(EIGEN_PATH) -DEIGEN_NO_DEBUG -std=c++17 
 #LIB += -static -lz -Wl,-lm -ldl
 LIB += -static -lz -lgomp
 
@@ -36,6 +36,10 @@ HDR += CommFunc.h \
        SMR_data_p2.h \
 	   	 stat.hpp \
 	     bfile.hpp \
+       mmap_read.hpp \
+       perf_timer.hpp \
+       error_codes.hpp \
+       config.h \
        SMR_data_p3.h \
 			 OPERA.h
 SRC = SMR.cpp \
@@ -49,6 +53,9 @@ SRC = SMR.cpp \
       SMR_data_p2.cpp \
 	    stat.cpp \
 	    bfile.cpp \
+      mmap_read.cpp \
+      perf_timer.cpp \
+      ipmpar.cpp \
       SMR_data_p3.cpp \
 			OPERA.cpp
 OBJ = $(SRC:.cpp=.o)

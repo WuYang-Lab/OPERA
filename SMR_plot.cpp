@@ -6,7 +6,17 @@
 //  Copyright (c) 2016 Futao Zhang. All rights reserved.
 //
 
+#include <fstream>
+#include <iostream>
+
+#include "CommFunc.h"
 #include "SMR_plot.h"
+#include "StatFunc.h"
+#include "StrFunc.h"
+
+using namespace CommFunc;
+using namespace StatFunc;
+using namespace StrFunc;
 
 namespace SMRDATA
 {
@@ -1019,10 +1029,10 @@ namespace SMRDATA
         gdata._include.clear();
         
         idx1.resize(gdata.snpName.size());
-        #pragma omp parallel for private(iter)
+        #pragma omp parallel for
         for (int l = 0; l<gdata.snpName.size(); l++){
-            iter = bdata._snp_name_map.find(gdata.snpName[l]);
-            if (iter != bdata._snp_name_map.end()) idx1[l]=iter->second;
+            auto snp_iter = bdata._snp_name_map.find(gdata.snpName[l]);
+            if (snp_iter != bdata._snp_name_map.end()) idx1[l]=snp_iter->second;
             else {
                 idx1[l]=-9;
             }
@@ -1229,9 +1239,9 @@ namespace SMRDATA
         vector<int> minclude;
         for(int i=0;i<out_epi_name_m.size();i++)
         {
-            iter=mdata._probe_name_map.find(out_epi_name_m[i]);
-            if(iter!=mdata._probe_name_map.end()) {
-                minclude.push_back(iter->second);
+            auto probe_iter = mdata._probe_name_map.find(out_epi_name_m[i]);
+            if(probe_iter!=mdata._probe_name_map.end()) {
+                minclude.push_back(probe_iter->second);
             } else {
                 printf("ERROR: Please report this bug even I don't this could happen.\n");
                 exit(EXIT_FAILURE);
@@ -1392,9 +1402,9 @@ namespace SMRDATA
         vector<int> include;
         for(int i=0;i<out_epi_name.size();i++)
         {
-            iter=edata._probe_name_map.find(out_epi_name[i]);
-            if(iter!=edata._probe_name_map.end()) {
-                include.push_back(iter->second);
+            auto probe_iter = edata._probe_name_map.find(out_epi_name[i]);
+            if(probe_iter!=edata._probe_name_map.end()) {
+                include.push_back(probe_iter->second);
             } else {
                 printf("ERROR: Please report this bug even I don't this could happen.\n");
                 exit(EXIT_FAILURE);
@@ -1817,10 +1827,10 @@ namespace SMRDATA
         gdata._include.clear();
         
         idx1.resize(gdata.snpName.size());
-        #pragma omp parallel for private(iter)
+        #pragma omp parallel for
         for (int l = 0; l<gdata.snpName.size(); l++) {
-            iter = bdata._snp_name_map.find(gdata.snpName[l]);
-            if (iter != bdata._snp_name_map.end()) idx1[l]=iter->second;
+            auto snp_iter = bdata._snp_name_map.find(gdata.snpName[l]);
+            if (snp_iter != bdata._snp_name_map.end()) idx1[l]=snp_iter->second;
             else {
                 idx1[l]=-9;
             }
@@ -2104,9 +2114,9 @@ namespace SMRDATA
                 vector<int> minclude;
                 for(int i=0;i<out_epi_name_m.size();i++)
                 {
-                    iter=mdata[t]._probe_name_map.find(out_epi_name_m[i]);
-                    if(iter!=mdata[t]._probe_name_map.end()) {
-                        minclude.push_back(iter->second);
+                    auto probe_iter = mdata[t]._probe_name_map.find(out_epi_name_m[i]);
+                    if(probe_iter!=mdata[t]._probe_name_map.end()) {
+                        minclude.push_back(probe_iter->second);
                     } else {
                         // printf("ERROR: Please report this bug even I don't this could happen.\n");
                         // exit(EXIT_FAILURE);
@@ -2281,9 +2291,9 @@ namespace SMRDATA
         vector<int> include;
         for(int i=0;i<out_epi_name.size();i++)
         {
-            iter=edata._probe_name_map.find(out_epi_name[i]);
-            if(iter!=edata._probe_name_map.end()) {
-                include.push_back(iter->second);
+            auto probe_iter = edata._probe_name_map.find(out_epi_name[i]);
+            if(probe_iter!=edata._probe_name_map.end()) {
+                include.push_back(probe_iter->second);
             } else {
                 printf("ERROR: Please report this bug even I don't this could happen.\n");
                 exit(EXIT_FAILURE);
@@ -2718,10 +2728,10 @@ namespace SMRDATA
         gdata._include.clear();
         
         idx1.resize(gdata.snpName.size());
-        #pragma omp parallel for private(iter)
+        #pragma omp parallel for
         for (int l = 0; l<gdata.snpName.size(); l++) {
-            iter = bdata._snp_name_map.find(gdata.snpName[l]);
-            if (iter != bdata._snp_name_map.end()) idx1[l]=iter->second;
+            auto snp_iter = bdata._snp_name_map.find(gdata.snpName[l]);
+            if (snp_iter != bdata._snp_name_map.end()) idx1[l]=snp_iter->second;
             else {
                 idx1[l]=-9;
             }
@@ -3014,9 +3024,9 @@ namespace SMRDATA
                 vector<int> minclude;
                 for(int i=0;i<out_epi_name_m.size();i++)
                 {
-                    iter=mdata[t]._probe_name_map.find(out_epi_name_m[i]);
-                    if(iter!=mdata[t]._probe_name_map.end()) {
-                        minclude.push_back(iter->second);
+                    auto probe_iter = mdata[t]._probe_name_map.find(out_epi_name_m[i]);
+                    if(probe_iter!=mdata[t]._probe_name_map.end()) {
+                        minclude.push_back(probe_iter->second);
                     } else {
                         // printf("ERROR: Please report this bug even I don't this could happen.\n");
                         // exit(EXIT_FAILURE);
@@ -3191,9 +3201,9 @@ namespace SMRDATA
         vector<int> include;
         for(int i=0;i<out_epi_name.size();i++)
         {
-            iter=edata._probe_name_map.find(out_epi_name[i]);
-            if(iter!=edata._probe_name_map.end()) {
-                include.push_back(iter->second);
+            auto probe_iter = edata._probe_name_map.find(out_epi_name[i]);
+            if(probe_iter!=edata._probe_name_map.end()) {
+                include.push_back(probe_iter->second);
             } else {
                 printf("ERROR: Please report this bug even I don't this could happen.\n");
                 exit(EXIT_FAILURE);
@@ -3589,10 +3599,10 @@ namespace SMRDATA
         gdata._include.clear();
         
         idx1.resize(gdata.snpName.size());
-        #pragma omp parallel for private(iter)
+        #pragma omp parallel for
         for (int l = 0; l<gdata.snpName.size(); l++){
-            iter = bdata._snp_name_map.find(gdata.snpName[l]);
-            if (iter != bdata._snp_name_map.end()) idx1[l]=iter->second;
+            auto snp_iter = bdata._snp_name_map.find(gdata.snpName[l]);
+            if (snp_iter != bdata._snp_name_map.end()) idx1[l]=snp_iter->second;
             else {
                 idx1[l]=-9;
             }
@@ -3686,9 +3696,9 @@ namespace SMRDATA
         vector<int> include;
         for(int i=0;i<out_epi_name.size();i++)
         {
-            iter=edata._probe_name_map.find(out_epi_name[i]);
-            if(iter!=edata._probe_name_map.end()) {
-                include.push_back(iter->second);
+            auto probe_iter = edata._probe_name_map.find(out_epi_name[i]);
+            if(probe_iter!=edata._probe_name_map.end()) {
+                include.push_back(probe_iter->second);
             } else {
                 printf("ERROR: Please report this bug even I don't this could happen.\n");
                 exit(EXIT_FAILURE);

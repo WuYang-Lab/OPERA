@@ -15,16 +15,17 @@ static inline bool not_in_flags(vector<string> &flags, string str)
 }
 static inline void FLAGS_VALID_CK(int option_num, char* option_str[])
 {
-    const char *flgs[] = { "--bfile","--gwas-summary","--beqtl-summary","--maf","--keep","--remove","--extract-snp","--exclude-snp","--extract-probe","--extract-outcome-probe","--extract-exposure-probe",
+    const char *flgs[] = { "--bfile","--gwas-summary","--beqtl-summary","--beqtl-list","--beqtl-list-index","--maf","--keep","--remove","--extract-snp","--exclude-snp","--extract-probe","--extract-outcome-probe","--extract-exposure-probe",
         "--exclude-probe","--exclude-outcome-probe","--exclude-exposure-probe","--eqtl-summary","--ld-upper-limit","--peqtl-heidi","--heidi-min-m","--make-besd","--out", "--peqtl-smr","--smr",
-        "--cis-wind","--peqtl-trans","--peqtl-other","--efile","--query","--heidi-off","--target-snp","--extract-trait","--thread-num","--besd-flist",
+        "--cis-wind","--peqtl-trans","--peqtl-other","--efile","--query","--heidi-off","--heidi-skip-thresh","--target-snp","--extract-trait","--thread-num","--besd-flist",
         "--trans-wind","--plot","--eqtl-flist","--smr-format","--merlin-fastassoc-format","--plink-qassoc-format","--gemma-format","--update-freq","--genes","--smr-wind", "--smr-file",
         "--recode","--probe-var","--chr","--probe-chr","--snp-chr", "--snp", "--from-snp", "--to-snp", "--probe", "--from-probe", "--to-probe","--snp-wind","--probe-wind", "--gene","--from-snp-kb",
         "--to-snp-kb","--from-probe-kb","--to-probe-kb","--extract-single-exposure-probe","--extract-single-outcome-probe","--exclude-single-exposure-probe","--exclude-single-outcome-probe","--gene-list",
         "--set-list", "--set-wind","--smr-multi","--qfile","--make-besd-dense","--bolt-assoc-format","--geno-uni","--diff","--psmr","--beqtl-qc","--z-thresh","--heidi-mtd","--phet","--count-trans",
         "--count-cis","--meta","--trans","--extract-cis","--rm-technical", "--p-technical","--ld-lower-limit","--heidi-max-m","--extract-snp-p","--exclude-snp-p","--matrix-eqtl-format",
-        "--fastqtl-nominal-format","--fastqtl-permu-format","--add-n","--show-n","--update-epi","--update-esi","--cis-to-all","--mecs","--pmecs","--mmecs","--sample-overlap","--ld-multi-snp",
+        "--fastqtl-nominal-format","--fastqtl-permu-format","--qtltools-nominal-format","--qtltools-permu-format","--add-n","--show-n","--update-epi","--update-esi","--cis-to-all","--mecs","--pmecs","--mmecs","--sample-overlap","--ld-multi-snp",
         "--extract-target-snp-probe","--extract-snp-probe","--disable-freq-ck","--diff-freq","--diff-freq-prop","--r","--r2","--ld-window",
+        "--ld-wind","--max_num_ld","--enable-gwas-comments",
         // flags for opera
         "--outcome-wind","--mbfile","--extract-target-cojo-snps","--extract-gwas-loci","--multi-exposure-smr","--multi-outcome-smr","--thresh-ppa","--thresh-smr","--thresh-heidi","--estimate-pi","--print-combo-ppa-res","--print-smr-res",
         "--opera-joint-smr","--opera-smr","--opera-conditional-smr","--pi-wind","--prior-pi","--prior-pi-file","--prior-var","--prior-var-file","--summary-ppa","--ppa-file","--num-file","--rho-file","--sigma","--alpha"

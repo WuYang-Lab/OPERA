@@ -8,6 +8,8 @@
 
 
 #include "StrFunc.h"
+#include "CommFunc.h"
+#include "StatFunc.h"
 #include "SMR_data.h"
 #include "OPERA.h"
 #include "SMR_data_p1.h"
@@ -19,8 +21,11 @@
 
 using namespace SMRDATA;
 using namespace StatFunc;
+using namespace CommFunc;
 int thread_num;
+bool mute = false;
 int xh=0;
+int MAX_NUM_LD = 500;
 bool forcefrqck = true;
 char* outFileName=NULL;
 
@@ -28,8 +33,8 @@ int main(int argc, char** argv) {
    
     cout << "*******************************************************************" << endl;
     cout << "* Omics pleiotropic association (OPERA)" << endl;
-    cout << "* version 1.18"<< endl;
-    cout << "* (C) 2022 Yang Wu, Jian Zeng and Jian Yang" << endl;
+    cout << "* version 1.2.0"<< endl;
+    cout << "* (C) 2022-present Yang Wu, Jian Zeng and Jian Yang" << endl;
     cout << "* The University of Queensland" << endl;
     cout << "* MIT License" << endl;
     cout << "*******************************************************************" << endl;
@@ -132,6 +137,7 @@ void option(int option_num, char* option_str[])
     
     char* refSNP=NULL;
     bool heidioffFlag = false;
+    double heidiskipthresh = 1.0;
     
     thread_num = 1;
     
@@ -140,6 +146,8 @@ void option(int option_num, char* option_str[])
     //
     char* gwasFileName2=NULL;
     char* eqtlFileName2=NULL; 
+    char* eqtllistFileName = NULL;
+    int eqtllistIndex = 0;
     char* traitlstName=NULL; // for the outcome trait
     //
     bool plotflg=false;
@@ -153,6 +161,8 @@ void option(int option_num, char* option_str[])
     bool mateqtlflag = false;
     bool fastqtlnflag = false;
     bool fastqtlpflag = false;
+    bool qtltoolsnflag = false;
+    bool qtltoolspflag = false;
     bool genouni=false;
     
     
@@ -179,6 +189,7 @@ void option(int option_num, char* option_str[])
     char* setlstName=NULL;
     int setWind=-9;
     bool ssmrflg=false;
+    bool enableGwasComments=false;
     
     //
     char* queryFileName=NULL;
@@ -337,6 +348,23 @@ void option(int option_num, char* option_str[])
                 printf("--beqtl-summary %s\n",eqtlFileName2);
             }
         }
+        else if(strcmp(option_str[i],"--beqtl-list")==0){
+            if(eqtllistFileName==NULL)
+            {
+                eqtllistFileName=option_str[++i];
+                FLAG_VALID_CK("--beqtl-list", eqtllistFileName);
+                printf("--beqtl-list %s\n",eqtllistFileName);
+            }
+        }
+        else if(strcmp(option_str[i],"--beqtl-list-index")==0){
+            if(eqtllistIndex==0)
+            {
+                char* str=option_str[++i];
+                FLAG_VALID_CK("--beqtl-list-index", str);
+                eqtllistIndex=atoi(str);
+                printf("--beqtl-list-index %d\n",eqtllistIndex);
+            }
+        }
         else if(strcmp(option_str[i],"--keep")==0){
             indilstName=option_str[++i];
             FLAG_VALID_CK("--keep", indilstName);
@@ -474,6 +502,15 @@ void option(int option_num, char* option_str[])
                 exit(EXIT_FAILURE);
             }
             printf("--heidi-mtd %d\n", mtd);
+        }
+        else if (0 == strcmp(option_str[i], "--heidi-skip-thresh")){
+            heidiskipthresh = atof(option_str[++i]);
+            printf("--heidi-skip-thresh %10.2e\n", heidiskipthresh);
+            if(heidiskipthresh<0 || heidiskipthresh>1)
+            {
+                fprintf (stderr, "Error: --heidi-skip-thresh should be within the range from 0 to 1.\n");
+                exit (EXIT_FAILURE);
+            }
         }
         else if (0 == strcmp(option_str[i], "--smr-multi")){
             ssmrflg=true;
@@ -657,6 +694,16 @@ void option(int option_num, char* option_str[])
             fastqtlpflag = true;
             gctaflag = false;
             printf("--fastqtl-permu-format \n" );
+        }
+        else if (0 == strcmp(option_str[i], "--qtltools-nominal-format")){
+            qtltoolsnflag = true;
+            gctaflag = false;
+            printf("--qtltools-nominal-format \n" );
+        }
+        else if (0 == strcmp(option_str[i], "--qtltools-permu-format")){
+            qtltoolspflag = true;
+            gctaflag = false;
+            printf("--qtltools-permu-format \n" );
         }
         else if(strcmp(option_str[i],"--extract-trait")==0){
             traitlstName=option_str[++i];
@@ -1259,7 +1306,7 @@ void option(int option_num, char* option_str[])
             ldr2=true;
             printf("--r\n");
         }
-        else if(0==strcmp(option_str[i],"--ld-window")){
+        else if(0==strcmp(option_str[i],"--ld-window") || 0==strcmp(option_str[i],"--ld-wind")){
             ldWind=atoi(option_str[++i]);
             printf("--ld-wind %d kb\n", ldWind);
             if(ldWind<=0 )
@@ -1268,6 +1315,27 @@ void option(int option_num, char* option_str[])
                 exit (EXIT_FAILURE);
             }
 
+        }
+        else if(0==strcmp(option_str[i],"--max_num_ld")){
+            const char* val_str = option_str[++i];
+            char* endptr;
+            long val = strtol(val_str, &endptr, 10);
+            if(*endptr!='\0')
+            {
+                printf("ERROR: --max_num_ld must be an integer.\n");
+                exit(EXIT_FAILURE);
+            }
+            if(val<500 || val>10000)
+            {
+                printf("ERROR: --max_num_ld must be between 500 and 10000.\n");
+                exit(EXIT_FAILURE);
+            }
+            MAX_NUM_LD=(int)val;
+            printf("--max_num_ld %d\n", MAX_NUM_LD);
+        }
+        else if(0==strcmp(option_str[i],"--enable-gwas-comments")){
+            enableGwasComments=true;
+            printf("--enable-gwas-comments \n");
         }
     }
     
@@ -1291,7 +1359,7 @@ void option(int option_num, char* option_str[])
     if(outFileName == NULL) outFileName=tmpch;
     if(shownflag) shown(eqtlFileName);
     else if(ldr || ldr2) ld_report(outFileName, bFileName,indilstName, indilst2remove, snplstName,  snplst2exclde,chr, maf,ldr,ldr2,ldWind);
-    else if(make_besd_flag && (mateqtlflag || fastqtlnflag || fastqtlpflag) )  make_besd_fmat(eqtlFileName,outFileName,mateqtlflag, fastqtlnflag, fastqtlpflag,addn);
+    else if(make_besd_flag && (mateqtlflag || fastqtlnflag || fastqtlpflag || qtltoolsnflag || qtltoolspflag) )  make_besd_fmat(eqtlFileName,outFileName,mateqtlflag, fastqtlnflag, fastqtlpflag,qtltoolsnflag,qtltoolspflag,addn);
     else if(make_besd_flag && (gctaflag || plinkflag || gemmaflag || boltflag || merlinflag) ) make_besd(outFileName, syllabusName, gctaflag, plinkflag, gemmaflag,merlinflag,boltflag,save_dense_flag, cis_itvl,  trans_itvl,  transThres, restThres,genouni,addn); // from text to besd
     else if(make_query) make_qfile(outFileName,  f1FileName,  f2FileName);
     else if (make_besd_flag && queryfileflg) make_besd_byQfile(queryFileName,outFileName, save_dense_flag, cis_itvl,  trans_itvl,  transThres,  restThres,addn);
@@ -1305,9 +1373,9 @@ void option(int option_num, char* option_str[])
     // else if(plotflg) plot_newheidi(outFileName, bFileName,gwasFileName, eqtlFileName, maf,indilstName, snplstName,problstName,bFlag,p_hetero,ld_prune,m_hetero, opt_hetero,indilst2remove, snplst2exclde, problst2exclde,p_smr,refSNP, heidioffFlag,cis_itvl, genelistName,  chr, prbchr,  prbname,  fromprbname,  toprbname, prbWind, fromprbkb,  toprbkb, prbwindFlag,  genename, snpchr,  snprs,  fromsnprs,  tosnprs, snpWind, fromsnpkb,  tosnpkb, snpwindFlag, cis_flag,geneAnnoName,threshpsmrest,new_het_mth, threshphet,ld_min,sampleoverlap,pmecs,minsnpcor);
     else if(diffflag) diff(eqtlFileName, eqtlFileName2);
     
-    else if(!interanlflg && eqtlFileName2 != NULL && !operaflag) smr_e2e(outFileName, bFileName,eqtlFileName2, eqtlFileName, maf,indilstName, snplstName,problstName,oproblstName,eproblstName,bFlag,p_hetero,ld_prune,m_hetero, opt_hetero,indilst2remove, snplst2exclde, problst2exclde,oproblst2exclde,eproblst2exclde,p_smr,refSNP, heidioffFlag,cis_itvl,traitlstName,outcomePrbWind,oprobe, eprobe, oprobe2rm, eprobe2rm,threshpsmrest,new_het_mth,opt_slct_flag,ld_min,cis2all,sampleoverlap,pmecs,minsnpcor,ssmrflg,setWind,ld_prune_multi,targetsnpproblstName,snpproblstName, diff_freq,diff_freq_ratio);
+    else if(!interanlflg && eqtlFileName2 != NULL && !operaflag) smr_e2e(outFileName, bFileName,eqtlFileName2, eqtlFileName, maf,indilstName, snplstName,problstName,oproblstName,eproblstName,bFlag,p_hetero,ld_prune,m_hetero, opt_hetero,indilst2remove, snplst2exclde, problst2exclde,oproblst2exclde,eproblst2exclde,p_smr,refSNP, heidioffFlag,heidiskipthresh,cis_itvl,traitlstName,outcomePrbWind,oprobe, eprobe, oprobe2rm, eprobe2rm,threshpsmrest,new_het_mth,opt_slct_flag,ld_min,cis2all,sampleoverlap,pmecs,minsnpcor,ssmrflg,setWind,ld_prune_multi,targetsnpproblstName,snpproblstName, diff_freq,diff_freq_ratio);
     
-    else if(lookup_flag) lookup(outFileName,eqtlFileName, snplstName, problstName, genelistName, plookup, bFlag, chr, prbchr,snpchr, snprs, fromsnprs, tosnprs, prbname, fromprbname, toprbname,snpWind,prbWind,genename,fromsnpkb,tosnpkb,fromprbkb, toprbkb, snpwindFlag, prbwindFlag,cis_flag, cis_itvl);
+    else if(lookup_flag) lookup(outFileName,eqtlFileName, snplstName, problstName, genelistName, plookup, bFlag, chr, prbchr,snpchr, snprs, fromsnprs, tosnprs, prbname, fromprbname, toprbname,snpWind,prbWind,genename,fromsnpkb,tosnpkb,fromprbkb, toprbkb, snpwindFlag, prbwindFlag,cis_flag, cis_itvl, snpproblstName);
     else if(count_cis_flag) count_cis(outFileName,eqtlFileName, p_smr, cis_itvl); //output top-SNP in the cis-regions
     else if(count_trans_flag) count_trans(outFileName,eqtlFileName, p_smr, cis_itvl); // output top-SNP in the trans-regions. trans-region is defined as the region aside of the cis_itvl
     else if (freqName) update_freq(eqtlFileName, freqName);
@@ -1317,9 +1385,10 @@ void option(int option_num, char* option_str[])
     }
     else if (interanlflg) iternal_test(outFileName, bFileName, eqtlFileName, eqtlFileName2, maf,indilstName, snplstName,problstName, oproblstName,eproblstName, bFlag, p_hetero, ld_prune, m_hetero, opt_hetero,indilst2remove, snplst2exclde,  problst2exclde, oproblst2exclde,eproblst2exclde,p_smr,cis_itvl, smrRltFileName);
     else if(recodeflg) make_cojo(outFileName, eqtlFileName, snplstName, snplst2exclde,  problstName,  problst2exclde,  genelistName, bFlag);
-    else if(ssmrflg)  smr_multipleSNP( outFileName,  bFileName, gwasFileName,  eqtlFileName,  maf,indilstName,  snplstName,problstName, bFlag, p_hetero, ld_prune, m_hetero ,opt_hetero, indilst2remove, snplst2exclde,  problst2exclde, p_smr,  refSNP,  heidioffFlag,  cis_itvl, genelistName,  chr, prbchr,  prbname,  fromprbname,  toprbname, prbWind, fromprbkb,  toprbkb, prbwindFlag,  genename, snpchr, snprs,  fromsnprs,  tosnprs, snpWind, fromsnpkb,  tosnpkb, snpwindFlag, cis_flag, setlstName,  geneAnnoName,  setWind,ld_min,threshpsmrest,  sampleoverlap,  pmecs,  minsnpcor,ld_prune_multi, diff_freq,diff_freq_ratio);
+    else if(ssmrflg && eqtllistFileName)  smr_multipleSNP_v2( outFileName,  bFileName, NULL, gwasFileName, eqtllistFileName, eqtllistIndex, maf,indilstName,  snplstName,problstName, bFlag, p_hetero, ld_prune, m_hetero ,opt_hetero, indilst2remove, snplst2exclde,  problst2exclde, p_smr,  refSNP,  heidioffFlag, heidiskipthresh, cis_itvl, genelistName,  chr, prbchr,  prbname,  fromprbname,  toprbname, prbWind, fromprbkb,  toprbkb, prbwindFlag,  genename, snpchr, snprs,  fromsnprs,  tosnprs, snpWind, fromsnpkb,  tosnpkb, snpwindFlag, cis_flag, setlstName,  geneAnnoName,  setWind,ld_min,threshpsmrest,  sampleoverlap,  pmecs,  minsnpcor,ld_prune_multi, diff_freq,diff_freq_ratio, enableGwasComments);
+    else if(ssmrflg)  smr_multipleSNP( outFileName,  bFileName, NULL, gwasFileName,  eqtlFileName,  maf,indilstName,  snplstName,problstName, bFlag, p_hetero, ld_prune, m_hetero ,opt_hetero, indilst2remove, snplst2exclde,  problst2exclde, p_smr,  refSNP,  heidioffFlag, heidiskipthresh, cis_itvl, genelistName,  chr, prbchr,  prbname,  fromprbname,  toprbname, prbWind, fromprbkb,  toprbkb, prbwindFlag,  genename, snpchr, snprs,  fromsnprs,  tosnprs, snpWind, fromsnpkb,  tosnpkb, snpwindFlag, cis_flag, setlstName,  geneAnnoName,  setWind,ld_min,threshpsmrest,  sampleoverlap,  pmecs,  minsnpcor,ld_prune_multi, diff_freq,diff_freq_ratio, enableGwasComments);
     
-    else if(smr_flag && !smr_trans_flag && !operaflag) smr(outFileName, bFileName,gwasFileName, eqtlFileName, maf,indilstName, snplstName,problstName,bFlag,p_hetero,ld_prune,m_hetero,opt_hetero, indilst2remove, snplst2exclde, problst2exclde,p_smr,refSNP, heidioffFlag,cis_itvl, genelistName,  chr, prbchr,  prbname,  fromprbname,  toprbname, prbWind, fromprbkb,  toprbkb, prbwindFlag,  genename, snpchr,  snprs,  fromsnprs,  tosnprs, snpWind, fromsnpkb,  tosnpkb, snpwindFlag, cis_flag,threshpsmrest,new_het_mth,opt_slct_flag,prbseqregion,ld_min,sampleoverlap,pmecs,minsnpcor,targetsnpproblstName,snpproblstName, diff_freq,diff_freq_ratio);
+    else if(smr_flag && !smr_trans_flag && !operaflag) smr(outFileName, bFileName, NULL, gwasFileName, eqtlFileName, maf,indilstName, snplstName,problstName,bFlag,p_hetero,ld_prune,m_hetero,opt_hetero, indilst2remove, snplst2exclde, problst2exclde,p_smr,refSNP, heidioffFlag,heidiskipthresh,cis_itvl, genelistName,  chr, prbchr,  prbname,  fromprbname,  toprbname, prbWind, fromprbkb,  toprbkb, prbwindFlag,  genename, snpchr,  snprs,  fromsnprs,  tosnprs, snpWind, fromsnpkb,  tosnpkb, snpwindFlag, cis_flag,threshpsmrest,new_het_mth,opt_slct_flag,prbseqregion,ld_min,sampleoverlap,pmecs,minsnpcor,targetsnpproblstName,snpproblstName, diff_freq,diff_freq_ratio);
     
     else if (est_effe_spl_size_flg) est_effect_splsize(eqtlsmaslstName,eqtlFileName, snplstName,problstName,snplst2exclde, problst2exclde,p_smr);
     else if(smr_flag && smr_trans_flag) smr_trans_region(outFileName, bFileName,gwasFileName, eqtlFileName,  maf, indilstName, snplstName,problstName, bFlag, p_hetero, ld_prune, m_hetero ,opt_hetero,indilst2remove,snplst2exclde, problst2exclde,  transThres, refSNP,  heidioffFlag, cis_itvl, trans_itvl,genelistName,  chr, prbchr, prbname,  fromprbname,  toprbname, prbWind, fromprbkb,  toprbkb, prbwindFlag, genename,snpchr,snprs,fromsnprs, tosnprs, snpWind, fromsnpkb,  tosnpkb, snpwindFlag, cis_flag, threshpsmrest,  new_het_mth, p_smr,opt_slct_flag,ld_min, diff_freq,diff_freq_ratio);

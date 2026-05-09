@@ -139,8 +139,8 @@ namespace SMRDATA
     void update_keep(bInfo* bdata, bInfo* bdatatmp, string famfile);
     void update_fam(bInfo* bdata,vector<int> &rindi);
     void update_bim(bInfo* bdata,vector<int> &rsnp);
-    void update_id_chr_map(map<string, string> &chr_map, map<string, int> id_map);
-    void retrieve_snp(map<string,string> snp_chr_map, map<string,int> snp_id_map, vector<vector<pair<int,int>>> &rsnp, int nbfiles);    
+    void update_id_chr_map(map<string, string> &chr_map, const std::unordered_map<string, int>& id_map);
+    void retrieve_snp(map<string,string> snp_chr_map, const std::unordered_map<string,int>& snp_id_map, vector<vector<pair<int,int>>> &rsnp, int nbfiles);
     // end //
 }
 #endif /* defined(__SRM_CPP__SMR_data__) */

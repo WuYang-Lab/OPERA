@@ -1,6 +1,3 @@
-#ifndef __DCDFLIB_H__
-#define __DCDFLIB_H__
-
 extern void cdfbet(int*,double*,double*,double*,double*,double*,double*,
 	    int*,double*);
 extern void cdfbin(int*,double*,double*,double*,double*,double*,double*,
@@ -16,6 +13,3 @@ extern void cdfnbn(int*,double*,double*,double*,double*,double*,double*,
 extern void cdfnor(int*,double*,double*,double*,double*,double*,int*,double*);
 extern void cdfpoi(int*,double*,double*,double*,double*,int*,double*);
 extern void cdft(int*,double*,double*,double*,double*,int*,double*);
-
-#endif
-

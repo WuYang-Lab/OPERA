@@ -4,13 +4,41 @@
 //  Copyright (c) 2021 Yang Wu. All rights reserved.
 //
 
-#include "SMR_data.h"
+#include <bitset>
+#include <fstream>
+#include <queue>
+
+#include "CommFunc.h"
 #include "OPERA.h"
-#include "stat.hpp"
 #include "SMR_data_p1.h"
+#include "SMR_data.h"
+#include "StatFunc.h"
+#include "StrFunc.h"
+#include "stat.hpp"
+
+using namespace CommFunc;
+using namespace StatFunc;
+using namespace StrFunc;
 
 namespace SMRDATA
 {
+    void permute_vector(vector<vector<int>> &idxall, vector<vector<int>> &combins)
+    {
+        combins.clear();
+        combins.push_back(vector<int>());
+        for (int i = 0; i < idxall.size(); i++) {
+            vector<vector<int>> next;
+            for (int j = 0; j < combins.size(); j++) {
+                for (int k = 0; k < idxall[i].size(); k++) {
+                    vector<int> current = combins[j];
+                    current.push_back(idxall[i][k]);
+                    next.push_back(current);
+                }
+            }
+            combins.swap(next);
+        }
+    }
+
     // read mbfile, modified from GCTA, Yang WU 29/11/2021
     void read_multi_bimfiles(bInfo* bdata, vector<string> multi_bfiles, map<string, string> &snp_name_per_chr)
     {
@@ -154,7 +182,7 @@ namespace SMRDATA
              for(int i = 0; i < bdatatmp->_indi_num; i++) {
                  // Search conflicted information of individuals
                  indi_str = bdatatmp->_fid[i] + ":" + bdatatmp->_pid[i];
-                 map<string,int>::iterator iter = bdata->_id_map.find(indi_str);
+                 auto iter = bdata->_id_map.find(indi_str);
 
                  if(iter!=bdata->_id_map.end()) {
                      // already existed
@@ -265,28 +293,28 @@ namespace SMRDATA
          cout << "Genotype data for " + to_string(bdata->_keep.size()) + " individuals and " + to_string(bdata->_include.size()) + " SNPs have been included." <<endl;         
     }
 
-    void update_id_chr_map(map<string, string> &chr_map, map<string, int> id_map)
+    void update_id_chr_map(map<string, string> &chr_map, const std::unordered_map<string, int>& id_map)
     {
          int i = 0;
          map<string, string> chr_map_buf(chr_map);
-         map<string, int>::iterator iter1;
          map<string, string>::iterator iter2;
 
-         for(iter1=id_map.begin(); iter1!=id_map.end(); iter1++) chr_map_buf.erase(iter1->first);
+         for(auto iter1=id_map.begin(); iter1!=id_map.end(); iter1++) chr_map_buf.erase(iter1->first);
          for(iter2=chr_map_buf.begin(); iter2!=chr_map_buf.end(); iter2++) chr_map.erase(iter2->first);
     }
 
-    void retrieve_snp(map<string,string> snp_chr_map, map<string,int> snp_id_map, vector<vector<pair<int,int>>> &rsnp, int nbfiles)
+    void retrieve_snp(map<string,string> snp_chr_map, const std::unordered_map<string,int>& snp_id_map, vector<vector<pair<int,int>>> &rsnp, int nbfiles)
     {
          int i = 0, j=0, snp_indx = 0;
          string snp_indx_str = "";
          vector<string> vs_buf;
          map<string,string>::iterator iter1;
-         map<string,int>::iterator iter2;
 
          rsnp.clear(); rsnp.resize(nbfiles);
 
-         for(iter1=snp_chr_map.begin(), iter2=snp_id_map.begin(); iter1 != snp_chr_map.end(); iter1++, iter2++) {
+         for(iter1=snp_chr_map.begin(); iter1 != snp_chr_map.end(); iter1++) {
+             auto iter2=snp_id_map.find(iter1->first);
+             if(iter2==snp_id_map.end()) continue;
              vs_buf.clear();
              snp_indx_str = iter1->second;
              StrFunc::split_string(snp_indx_str, vs_buf, ":");
@@ -1181,7 +1209,7 @@ namespace SMRDATA
         VectorXd _byz,_seyz,_bxz,_sexz,_zsxz,ld_v,zsxz;
         MatrixXd _X,_LD,_LD_heidi,_X_heidi;
         map<string, string>::iterator iter;
-        map<string, int>::iterator iter2;
+        std::unordered_map<string, int>::iterator iter2;
         FILE* smr=NULL;
         long write_count=0, noSNPprb=0, noSNPprbPassthresh=0;
         string outstr="";
@@ -1565,7 +1593,7 @@ namespace SMRDATA
             SMRWK smrwk; SMRRLT currlt;
             VectorXd zsxz;
             map<string, string>::iterator iter;
-            map<string, int>::iterator iter2;
+            std::unordered_map<string, int>::iterator iter2;
             int i=esdata->_include[ii];
             int probebp=esdata->_epi_bp[i];
             int probechr=esdata->_epi_chr[i];
@@ -2630,9 +2658,8 @@ namespace SMRDATA
                 outconamec[t] = smrrlts[t][idx].ProbeID;
                 // find the target probe esdata
                 esdata[t]._include.clear();
-                map<string, int>::iterator itt;
                 eqtlInfo esdatatmp;
-                itt = esdata[t]._probe_name_map.find(outconamec[t]);
+                auto itt = esdata[t]._probe_name_map.find(outconamec[t]);
                 if(itt != esdata[t]._probe_name_map.end()) {
                     esdata[t]._include.push_back(itt->second);
                     e2econvert(&esdata[t], &esdatatmp);
@@ -3342,9 +3369,8 @@ namespace SMRDATA
                         if(!heidioffFlag || jointsmrflag) {
                             // if(idxcomb_smrrltsbf[t_new] != idxcomb_smrrltsbf_last[t_new]) {
                                 esdata[t]._include.clear();
-                                map<string, int>::iterator itt;
                                 eqtlInfo esdatatmp;
-                                itt = esdata[t]._probe_name_map.find(outconamec[t]);
+                                auto itt = esdata[t]._probe_name_map.find(outconamec[t]);
                                 if(itt != esdata[t]._probe_name_map.end()) {
                                     esdata[t]._include.push_back(itt->second);
                                     findcount = findcount + 1;
@@ -3541,9 +3567,8 @@ namespace SMRDATA
                             if(!heidioffFlag || jointsmrflag) {
                                 if(idxcomb_smrrltsbf[t_new] != idxcomb_smrrltsbf_last[t_new]) {
                                     esdata[t]._include.clear();
-                                    map<string, int>::iterator itt;
                                     eqtlInfo esdatatmp;
-                                    itt = esdata[t]._probe_name_map.find(outconamec[t]);
+                                    auto itt = esdata[t]._probe_name_map.find(outconamec[t]);
                                     if(itt != esdata[t]._probe_name_map.end()) {
                                         esdata[t]._include.push_back(itt->second);
                                         e2econvert(&esdata[t], &esdatatmp);
@@ -4307,9 +4332,8 @@ namespace SMRDATA
                         if(!heidioffFlag || jointsmrflag) {
                             // if(idxcomb_smrrltsbf[t_new] != idxcomb_smrrltsbf_last[t_new]) {
                                 esdata[t]._include.clear();
-                                map<string, int>::iterator itt;
                                 eqtlInfo esdatatmp;
-                                itt = esdata[t]._probe_name_map.find(outconamec[t]);
+                                auto itt = esdata[t]._probe_name_map.find(outconamec[t]);
                                 if(itt != esdata[t]._probe_name_map.end()) {
                                     esdata[t]._include.push_back(itt->second);
                                     findcount = findcount + 1;
@@ -4509,9 +4533,8 @@ namespace SMRDATA
                             if(! heidioffFlag || jointsmrflag) {
                                 if(idxcomb_smrrltsbf[t_new] != idxcomb_smrrltsbf_last[t_new]) {
                                     esdata[t]._include.clear();
-                                    map<string, int>::iterator itt;
                                     eqtlInfo esdatatmp;
-                                    itt = esdata[t]._probe_name_map.find(outconamec[t]);
+                                    auto itt = esdata[t]._probe_name_map.find(outconamec[t]);
                                     if(itt != esdata[t]._probe_name_map.end()) {
                                         esdata[t]._include.push_back(itt->second);
                                         e2econvert(&esdata[t], &esdatatmp);
@@ -9621,10 +9644,9 @@ namespace SMRDATA
         cout<<logstr<<endl;
         
         // only update _snp_name_map which would be used in read bed file.
-        map<string, int> id_map_buf(bdata->_snp_name_map);
+        std::unordered_map<string, int> id_map_buf(bdata->_snp_name_map);
         for(int i=0; i<bdata->_include.size(); i++) id_map_buf.erase(bdata->_snp_name[bdata->_include[i]]);
-        map<string, int>::iterator iter;
-        for(iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
+        for(auto iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
     }
     void allele_check_multi(bInfo* bdata, vector<eqtlInfo> &etrait, gwasData* gdata)
     {
@@ -9838,17 +9860,16 @@ namespace SMRDATA
         cout<<logstr<<endl;
         
         // only update _snp_name_map which would be used in read bed file.
-        map<string, int> id_map_buf(bdata->_snp_name_map);
+        std::unordered_map<string, int> id_map_buf(bdata->_snp_name_map);
         for(int i=0; i<bdata->_include.size(); i++) id_map_buf.erase(bdata->_snp_name[bdata->_include[i]]);
-        map<string, int>::iterator iter;
-        for(iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
+        for(auto iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
     }
     void allele_check_multi_opt_old(bInfo* bdata, vector<eqtlInfo> &etrait, gwasData* gdata)
     {
         string logstr="Checking consistency of the alleles of each SNP between pairwise data sets (including the GWAS summary data, the xQTL summary data and the LD reference data).\n ";
         cout<<logstr<<endl;
         int etraitNum = etrait.size(), cmpnum = etraitNum + 1;
-        map<string, int>::iterator iter, iter1, iter2;
+        std::unordered_map<string, int>::iterator iter1, iter2;
         vector<int> bin,gin,eintmp(etraitNum);
         vector<vector<int>> ein(etraitNum);
         // use 1st etrait as reference; [0]:etrait[0]vsGWAS; [1:t]:etrait[0]:etrait[1:t]; [t+1]:etrait[0]:LDref; 
@@ -9939,16 +9960,16 @@ namespace SMRDATA
         printf("%ld SNPs are included after allele checking.\n ",bdata->_include.size());
      
         // only update _snp_name_map which would be used in read bed file.
-        map<string, int> id_map_buf(bdata->_snp_name_map);
+        std::unordered_map<string, int> id_map_buf(bdata->_snp_name_map);
         for(int i=0; i<bdata->_include.size(); i++) id_map_buf.erase(bdata->_snp_name[bdata->_include[i]]);
-        for(iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
+        for(auto iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
     }
     void allele_check_multi_opt_old2(bInfo* bdata, vector<eqtlInfo> &etrait, gwasData* gdata)
     {
         string logstr="Checking consistency of the alleles of each SNP between pairwise data sets (including the GWAS summary data, the xQTL summary data and the LD reference data).\n ";
         cout<<logstr<<endl;
         int etraitNum = etrait.size(), cmpnum = etraitNum + 1;
-        map<string, int>::iterator iter, iter1, iter2;
+        std::unordered_map<string, int>::iterator iter1, iter2;
         vector<int> bin,gin,eintmp(etraitNum);
         vector<vector<int>> ein(etraitNum);
         // use 1st etrait as reference; [0]:etrait[0]vsGWAS; [1:t]:etrait[0]:etrait[1:t]; [t+1]:etrait[0]:LDref;         
@@ -10045,16 +10066,16 @@ namespace SMRDATA
         printf("%ld SNPs are included after allele checking.\n ",bdata->_include.size());
      
         // only update _snp_name_map which would be used in read bed file.
-        map<string, int> id_map_buf(bdata->_snp_name_map);
+        std::unordered_map<string, int> id_map_buf(bdata->_snp_name_map);
         for(int i=0; i<bdata->_include.size(); i++) id_map_buf.erase(bdata->_snp_name[bdata->_include[i]]);
-        for(iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
+        for(auto iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
     }
     void allele_check_multi_opt_test(bInfo* bdata, vector<eqtlInfo> &etrait, gwasData* gdata)
     {
         string logstr="Checking consistency of the alleles of each SNP between pairwise data sets (including the GWAS summary data, the xQTL summary data and the LD reference data).\n ";
         cout<<logstr<<endl;
         int etraitNum = etrait.size(), cmpnum = etraitNum + 1;
-        map<string, int>::iterator iter, iter0, iter1, iter2;
+        std::unordered_map<string, int>::iterator iter, iter0, iter1, iter2;
         vector<int> bin,gin,eintmp(etraitNum);
         vector<vector<int>> ein(etraitNum);
         vector<string> gsnp(gdata->_include.size()),bsnp(bdata->_include.size()), esnp, cmmsnp, slctsnp;
@@ -10171,16 +10192,16 @@ namespace SMRDATA
         printf("%ld SNPs are included after allele checking.\n ",bdata->_include.size());
      
         // only update _snp_name_map which would be used in read bed file.
-        map<string, int> id_map_buf(bdata->_snp_name_map);
+        std::unordered_map<string, int> id_map_buf(bdata->_snp_name_map);
         for(int i=0; i<bdata->_include.size(); i++) id_map_buf.erase(bdata->_snp_name[bdata->_include[i]]);
-        for(iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
+        for(auto iter_rm=id_map_buf.begin(); iter_rm!=id_map_buf.end(); iter_rm++) bdata->_snp_name_map.erase(iter_rm->first);
     }
     void allele_check_multi_opt_old3(bInfo* bdata, vector<eqtlInfo> &etrait, gwasData* gdata)
     {
         string logstr="Checking consistency of the alleles of each SNP between pairwise data sets (including the GWAS summary data, the xQTL summary data and the LD reference data).\n ";
         cout<<logstr<<endl;
         int etraitNum = etrait.size(), cmpnum = etraitNum + 1;
-        map<string, int>::iterator iter, iter1, iter2;
+        std::unordered_map<string, int>::iterator iter1, iter2;
         vector<int> bin,gin,eintmp(etraitNum);
         vector<vector<int>> ein(etraitNum);
         // use [0:t-1]:etrait[0:t-1]vsGWAS; [t]:LDrefvsGWAS;         
@@ -10269,9 +10290,9 @@ namespace SMRDATA
         printf("%ld SNPs are included after allele checking.\n ",bdata->_include.size());
      
         // only update _snp_name_map which would be used in read bed file.
-        map<string, int> id_map_buf(bdata->_snp_name_map);
+        std::unordered_map<string, int> id_map_buf(bdata->_snp_name_map);
         for(int i=0; i<bdata->_include.size(); i++) id_map_buf.erase(bdata->_snp_name[bdata->_include[i]]);
-        for(iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
+        for(auto iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
     }
     void allele_check_multi_opt(bInfo* bdata, vector<eqtlInfo> &etrait, gwasData* gdata)
     {
@@ -10332,7 +10353,7 @@ namespace SMRDATA
         for(int i=0; i<slctsnp.size(); i++) //select SNPs only
         {
             //progress(i, disp, (int)slctsnp.size());
-            map<string, int>::iterator iter0, iter1, iter2;
+            std::unordered_map<string, int>::iterator iter0, iter1, iter2;
             string rs = slctsnp[i];
             vector<int> einsgl(etraitNum);
             iter0 = gdata->_snp_name_map.find(rs);
@@ -10445,10 +10466,9 @@ namespace SMRDATA
         printf("%ld SNPs are included after allele checking.\n",bdata->_include.size());
      
         // only update _snp_name_map which would be used in read bed file.
-        map<string, int>::iterator iter;
-        map<string, int> id_map_buf(bdata->_snp_name_map);
+        std::unordered_map<string, int> id_map_buf(bdata->_snp_name_map);
         for(int i=0; i<bdata->_include.size(); i++) id_map_buf.erase(bdata->_snp_name[bdata->_include[i]]);
-        for(iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
+        for(auto iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
     }
     void allele_check_multi(vector<eqtlInfo> &etrait, gwasData* gdata)
     {
@@ -10825,10 +10845,9 @@ namespace SMRDATA
         cout<<logstr<<endl;
         
         // only update _snp_name_map which would be used in read bed file.
-        map<string, int> id_map_buf(bdata->_snp_name_map);
+        std::unordered_map<string, int> id_map_buf(bdata->_snp_name_map);
         for(int i=0; i<bdata->_include.size(); i++) id_map_buf.erase(bdata->_snp_name[bdata->_include[i]]);
-        map<string, int>::iterator iter;
-        for(iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
+        for(auto iter=id_map_buf.begin(); iter!=id_map_buf.end(); iter++) bdata->_snp_name_map.erase(iter->first);
     }
     void update_geIndx_opera(bInfo* bdata, vector<eqtlInfo> &etrait, gwasData* gdata)
     {
