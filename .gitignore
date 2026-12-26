@@ -1,0 +1,5 @@
+/build/
+/build-win/
+/opera_Linux
+*.o
+__pycache__/

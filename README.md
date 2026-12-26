@@ -13,15 +13,31 @@ If you have any bug reports or questions, please send an email to Yang Wu (yang.
 Wu Y., Qi T., Wray N.R., Visscher P.M., Zeng J. & Yang J. (2023) Joint analysis of GWAS and multi-omics QTL summary statistics reveals a large fraction of GWAS signals shared with molecular phenotypes. Cell Genomics.
 
 ## Installation
-To install OPERA, you can download the [opera_Linux.zip](https://github.com/wuyangf7/OPERA/blob/main/opera_Linux.zip) package, which contains a standalone (i.e., statically linked) 64-bit Linux executable file opera_Linux. We strongly recommend using this static executable because it is well-optimized and no further installation is required.
 
-For compiling yourself, you should clone this repository and use the MAKEFILE,  
+Use the [Linux archive](opera_Linux.zip) on x86-64 Linux. Extract it and run `opera_Linux/opera_Linux`. On 64-bit Windows, run [opera_Linux.exe](opera_Linux.exe) directly. The Windows filename is retained for compatibility. In the examples below, replace `opera` with the path to your executable.
+
+### Build from source
+
+The build requires a C++17 compiler, OpenMP, Eigen 3.4, Boost headers and zlib. GNU Make places all intermediate files under `build/`. The default Linux target links statically. Use `LDFLAGS=` for dynamic linking if static libraries are unavailable.
+
+```bash
+make -j4
+# With non-standard header locations
+make -j4 EIGEN_PATH=/path/to/eigen BOOST=/path/to/boost
 ```
-git clone https://github.com/wuyangf7/OPERA
-cd OPERA
-make
-```
-There are dependencies on your local MKL, BOOST and EIGEN Libraries.
+
+On Windows, use GNU Make in the MSYS2 UCRT64 shell with the UCRT64 packages for GCC, Boost, Eigen and zlib. Run `make -j4 BUILD=build-win`. Use a different build directory for each platform.
+
+### SMR integration
+
+This tree combines OPERA 1.2.0 with the local SMR 1.4.3 source snapshot dated 24 December 2026. See the [Yang Lab release history](https://yanglab.westlake.edu.cn/software/smr/#Download) and [SMR license](SMR-LICENSE). The snapshot includes changes after the public 1.4.3 release. The sources in `smr/` and the CDF library are bundled here. Building OPERA requires no separate SMR installation. Matrix products and symmetric eigensolvers use Eigen directly. OPERA retains its Bayesian model and analysis thresholds.
+
+* A standalone `--besd-flist` runs SMR combination. Supplying the list with GWAS or OPERA analysis options selects OPERA. Use `--beqtl-summary` for a single SMR input.
+* Both OPERA stages accept `--opera-smr` for marginal effects. The default is the joint model. The OPERA and standalone SMR outcome windows default to 1000 kb and 2000 kb, respectively.
+* `--enable-gwas-comments` and an explicit `--heidi-skip-thresh` apply to the OPERA workflow. The legacy `--count-cis` and `--count-trans` options write SMR's `.cis.summary.txt` and `.trans.summary.txt` files.
+* The original placeholders remain unchanged. `--diff` reports an unsupported option and `--opera-conditional-smr` does not select a separate model.
+
+See [simulation checks and limitations](tests/README.md) for reproducible tests.
 
 # Tutorial
 The OPERA analysis consists of three steps. OPERA first estimates the global frequencies of each possible association pattern. It then caculates the posterior probability for each configuration by weighting the data likelihood with the estimated global frequencies. The posterior probability of associations (PPA) for any combinatorial sites is computed by summing up the posterior probability of configurations where the given site combination is present. For associations that passed a PPA signficance threshold (e.g., 0.9 by default), OPERA performs the heterogeneity test to reject the associations that are due to linkage. 

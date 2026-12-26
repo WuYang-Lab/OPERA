@@ -1,0 +1,59 @@
+#include <string>
+#include <vector>
+//
+//  SMR_plot.h
+//  SMR_CPP
+//
+//  Created by Futao Zhang on 29/06/2016.
+//  Copyright (c) 2016 Futao Zhang. All rights reserved.
+//
+
+#ifndef __SMR_CPP__SMR_plot__
+#define __SMR_CPP__SMR_plot__
+
+namespace smr {
+
+struct BedData;
+struct GwasData;
+struct EqtlData;
+struct SmrResult;
+struct RuntimeContext;
+struct AnalysisOptions;
+
+void psudoclone(EqtlData* eqtlinfo, EqtlData* eqtlinfo2);
+void psudoclone(GwasData* gdata, GwasData* gdata2);
+void psudoclone(BedData* bdata, BedData* bdata2);
+void smr_heidi_plot(std::vector<SmrResult>& smrrlts, std::vector<int>& ldprbid, std::vector<std::string>& ldprb,
+                    std::vector<int>& ldnperprb, std::vector<std::string>& ldrs, std::vector<double>& outld,
+                    BedData* bdata, GwasData* gdata, EqtlData* esdata, int cis_itvl, bool heidioffFlag,
+                    const char* refSNP, double p_hetero, double ld_top, int m_hetero, double p_smr,
+                    double threshpsmrest, double threshpheidiest, double ld_min, bool new_heidi_mth, int opt_hetero,
+                    bool sampleoverlap, double pmecs, int minCor, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
+void get_eTrait(GwasData* gdata, EqtlData* edata, int eTraitIdx);
+
+
+struct AnalysisOptions;
+struct RuntimeContext;
+void plot_newheidi(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, double maf,
+                   char* indilstName, char* snplstName, char* problstName, bool bFlag, double p_hetero, double ld_top,
+                   int m_hetero, int opt_hetero, char* indilst2remove, char* snplst2exclde, char* problst2exclde,
+                   double p_smr, char* refSNP, bool heidioffFlag, int cis_itvl, char* genelistName, int chr, int prbchr,
+                   char* prbname, char* fromprbname, char* toprbname, int prbWind, int fromprbkb, int toprbkb,
+                   bool prbwindFlag, char* genename, int snpchr, char* snprs, char* fromsnprs, char* tosnprs,
+                   int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* geneAnnoName,
+                   double threshpsmrest, bool new_het_mtd, double threshphet, double ld_min, bool sampleoverlap,
+                   double pmecs, int minCor, double afthresh, double percenthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
+
+void plot_triple(char* outFileName, char* bFileName, char* gwasFileName, char* eqtlFileName, char* meqtlFileName,
+                 double maf, char* indilstName, char* snplstName, double p_hetero, double ld_top, int m_hetero,
+                 int opt_hetero, char* indilst2remove, char* snplst2exclde, double p_smr, char* refSNP, int cis_itvl,
+                 char* prbname, int prbWind, bool prbwindFlag, int snpchr, char* snprs, char* fromsnprs, char* tosnprs,
+                 int snpWind, int fromsnpkb, int tosnpkb, bool snpwindFlag, bool cis_flag, char* geneAnnoName,
+                 double pthres_me2esmr, double threshpsmrest, bool new_het_mtd, double threshphet, bool opt,
+                 double ld_min, bool sampleoverlap, double pmecs, int minCor, char* targetsnpproblstName,
+                 double afthresh, double percenthresh, double heidiskipthresh, const RuntimeContext& runtime, const AnalysisOptions& analysis_options);
+void count_trans(char* outFileName, char* eqtlFileName, double transThres, long cis_itvl, long trans_itvl);
+void count_cis(char* outFileName, char* eqtlFileName, double p_smr, int cis_itvl);
+}  // namespace smr
+
+#endif /* defined(__SMR_CPP__SMR_plot__) */

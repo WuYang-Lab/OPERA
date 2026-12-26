@@ -1,79 +1,43 @@
+# OPERA with SMR 1.4.3
+ifeq ($(OS),Windows_NT)
+OUTPUT ?= opera_Linux.exe
+EIGEN3_INCLUDE_DIR ?= /ucrt64/include/eigen3
+BOOST ?= /ucrt64/include
+LDLIBS += -lpsapi
+else
+OUTPUT ?= opera_Linux
+endif
+BUILD ?= build
+EIGEN3_INCLUDE_DIR ?= /usr/include/eigen3
+EIGEN_PATH ?= $(EIGEN3_INCLUDE_DIR)
+BOOST ?= /usr/include
 
-# -----------------------------------------------------------------
-#   Makefile for OPERA 
-#   
-#   Supported platforms: Unix / Linux
-# ---------------------------------------------------------------------
+CPPFLAGS += -I. -Ismr -I$(EIGEN_PATH) -I$(BOOST) -DEIGEN_NO_DEBUG
+CXXFLAGS ?= -O3
+CFLAGS ?= -O3
+LDFLAGS ?= -static
+LDLIBS += -lz
+SMR_SOURCES := $(wildcard smr/*.cpp smr/*/*.cpp smr/*/*/*.cpp)
+SOURCES := $(SMR_SOURCES) stat.cpp OPERA.cpp OPERA_plot.cpp
+OBJECTS := $(addprefix $(BUILD)/,$(SOURCES:.cpp=.o) dcdflib.o ipmpar.o)
 
-# Directory of the target
-OUTPUT = opera_Linux
+.PHONY: all clean
+all: $(OUTPUT)
 
-# Compiler
-CXX = g++
+$(OUTPUT): $(OBJECTS)
+	$(CXX) -fopenmp $(LDFLAGS) -o $@ $^ $(LDLIBS)
 
-# EIGEN library
-EIGEN_PATH = $(EIGEN3_INCLUDE_DIR)
-BOOST = /home/uqywu16/90days/program/lib/boost_1_61_0
+$(BUILD)/%.o: %.cpp
+	@mkdir -p $(@D)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -std=c++17 -fopenmp -MMD -MP -c $< -o $@
 
-# Intel MKL library
-#MKL_PATH = /opt/intel/mkl
+$(BUILD)/%.o: %.c | $(BUILD)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-# Compiler flags
-CXXFLAGS = -w -O3 -m64 -fopenmp -I . -I $(BOOST) -I $(EIGEN_PATH) -DEIGEN_NO_DEBUG -std=c++17 
-#LIB += -static -lz -Wl,-lm -ldl
-LIB += -static -lz -lgomp
+$(BUILD):
+	mkdir -p $@
 
-HDR += CommFunc.h \
-			 cdflib.h \
-			 dcdflib.h \
-       SMR.h \
-	     ipmpar.h \
-       StatFunc.h \
-       StrFunc.h \
-       SMR_data.h \
-       SMR_plot.h \
-       SMR_data_p1.h \
-       SMR_data_p2.h \
-	   	 stat.hpp \
-	     bfile.hpp \
-       mmap_read.hpp \
-       perf_timer.hpp \
-       error_codes.hpp \
-       config.h \
-       SMR_data_p3.h \
-			 OPERA.h
-SRC = SMR.cpp \
-      CommFunc.cpp \
-      SMR_data.cpp \
-	    dcdflib.cpp \
-      StatFunc.cpp \
-      StrFunc.cpp	\
-      SMR_plot.cpp \
-      SMR_data_p1.cpp \
-      SMR_data_p2.cpp \
-	    stat.cpp \
-	    bfile.cpp \
-      mmap_read.cpp \
-      perf_timer.cpp \
-      ipmpar.cpp \
-      SMR_data_p3.cpp \
-			OPERA.cpp
-OBJ = $(SRC:.cpp=.o)
+-include $(OBJECTS:.o=.d)
 
-all : $(OUTPUT) 
-
-$(OUTPUT) :
-	$(CXX) $(CXXFLAGS) -o $(OUTPUT) $(OBJ) $(LIB) 
-
-$(OBJ) : $(HDR)
-
-.cpp.o : 
-	$(CXX) $(CXXFLAGS) -c $*.cpp
-.SUFFIXES : .cpp .c .o $(SUFFIXES)
-
-$(OUTPUT) : $(OBJ)
-
-FORCE:
-
-clean: 
-	rm -f *.o
+clean:
+	$(RM) $(OBJECTS) $(OBJECTS:.o=.d) $(OUTPUT)
